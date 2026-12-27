@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BLUE LIONS 作戦ボード</title>
+<meta name="claude:search" content="BLUE LIONS向けのバスケ部ポータル。オフェンスとディフェンスの動きをハーフコートの作戦ボードでアニメ再生できる。ルールのページもある。">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;box-sizing:border-box;--bg:#e9eef4;--ink:#14213d;--card:#fff;--line:#7b8aa6;--off:#e8590c;--def:#1c4fa1;--board:#fdfefe;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1629;--ink:#eaf0fb;--card:#18233c;--line:#8493b3;--off:#ff8a3d;--def:#6ea8ff;--board:#131d33}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1629;--ink:#eaf0fb;--card:#18233c;--line:#8493b3;--off:#ff8a3d;--def:#6ea8ff;--board:#131d33}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.7 "Zen Kaku Gothic New",sans-serif}
+main,header{max-width:560px;margin:auto;padding:0 14px}
+h1{font-weight:900;font-size:1.5rem;margin:14px 0 8px}
+h2{font-size:1.05rem;margin:18px 0 6px}
+nav,.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+button,nav a{font:inherit;color:var(--ink);background:var(--card);border:2px solid transparent;border-radius:8px;padding:6px 12px;text-decoration:none;cursor:pointer}
+[aria-pressed=true],nav a[aria-current]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--off)}
+svg{width:100%;display:block;background:var(--board);border:6px solid var(--ink);border-radius:12px}
+#cap{min-height:5.2em;background:var(--card);border-left:6px solid var(--off);padding:10px 12px;margin:8px 0}
+.card{background:var(--card);border-radius:10px;padding:4px 14px 10px;margin:10px 0}
+ul{padding-left:1.2em;margin:4px 0}
+[hidden]{display:none!important}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:4px solid var(--def)}
+nav a{text-align:center;font-weight:900;font-size:1.15rem;border:0;border-radius:10px 10px 0 0;background:transparent}
+#side{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}
+#side button{--c:var(--off);font-weight:900;color:var(--c);border-color:var(--c);border-radius:0;font-size:.9rem;padding:8px 2px}
+#side #manual{--c:var(--ink);border-radius:10px 0 0 10px}
+#side button:last-child{--c:var(--def);border-radius:0 10px 10px 0}
+#side button[aria-pressed=true]{background:var(--c);color:var(--card)}
+#plays button{border-radius:99px;border-color:var(--line);background:transparent;font-size:.9rem}
+#plays button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#playrow{display:grid;grid-template-columns:1fr 1.6fr 1fr 1.3fr}
+#playrow button{border-color:var(--line);padding:8px 4px;font-size:.9rem}
+#playrow #play{background:var(--def);border-color:var(--def);color:var(--card);font-weight:900}
+#mrow button{border-color:var(--line);font-size:.9rem}
+#court{max-height:80vh}
+@media(min-width:900px){
+main,header{max-width:1040px}
+#board{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:repeat(6,auto) 1fr;column-gap:20px;align-items:start}
+#board>*{grid-column:2}
+#board>#court{grid-column:1;grid-row:1/span 7}
+#rules{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:start}
+}
+</style>
+</head>
+<body>
+<header>
+<h1 style="color:var(--def);text-align:center;font-size:clamp(2.2rem,11vw,3.4rem);font-style:italic;letter-spacing:.05em;line-height:1.2;text-shadow:3px 3px 0 #fff,5px 5px 6px rgba(0,0,0,.35)">BLUE LIONS</h1>
+<nav><a href="#board">作戦ボード</a><a href="#rules">ルール</a></nav>
+</header>
+<main>
+<section id="board">
+<div class="row" id="side"><button id="manual" aria-pressed="false">マニュアル</button><button data-s="off">オフェンス</button><button data-s="def">ディフェンス</button></div>
+<div class="row" id="plays"></div>
+<svg id="court" viewBox="0 0 300 260" role="img" aria-label="作戦ボード"></svg>
+<div id="cap" aria-live="polite"></div>
+<div class="row" id="mrow" hidden><button id="clear">線を消す</button><button id="reset">配置を戻す</button></div>
+<div class="row" id="playrow"><button id="prev">前へ</button><button id="play">再生</button><button id="next">次へ</button><button id="slow" aria-pressed="false">ゆっくり</button></div>
+<p>オレンジの丸が味方の選手、青の×が敵、茶色の小さな丸がボールです。点線はその場面で動いた道すじです。</p>
+</section>
+<section id="rules" hidden></section>
+</main>
+<script>
+// ▼ ルールはここを書き換える
+const RULES=[["試合の基本（中学）",["1チーム5人がコートに出る","8分×4クォーター、延長は3分","ハーフタイム10分、Q間は2分","ボールは男子7号、女子6号"]],
+["得点",["3ポイントラインの外から：3点","内側から：2点","フリースロー：1点"]],
+["バイオレーション",["トラベリング：ボールを持ったまま規定より多く歩く","ダブルドリブル：ドリブルを終えた後、もう一度つく","バックコート：前に運んだボールを自陣へ戻す","アウトオブバウンズ：ボールを外に出す","キックボール：わざと足で触る"]],
+["時間の制限",["3秒：攻撃中、相手の制限区域に居続けない","5秒：近くで守られたら、パス・シュート・ドリブル／スローインも5秒以内","8秒：フロントコートへ運ぶ","24秒：シュートを打つ（攻撃リバウンド後は14秒）"]],
+["ファウル",["押す・つかむ・たたくなどはパーソナルファウル","5回で退場","チームファウルは各Q5個目から、守備のファウルにフリースロー2本","テクニカル・アンスポーツマンライクは合わせて2回で失格"]],
+["2027年4月から改正",["JBAは新しい競技規則を2027年4月1日から国内大会に適用。上の内容は改正前のものです"]],
+["中学は守備がマンツーマン",["ゾーンディフェンスは基準規則で禁止","自分のマークを意識し、ヘルプの後は戻る"]]];
+
+const S=[[150,200],[45,140],[255,140],[28,45],[272,45]], R=[150,42];
+// 各場面: [説明, 攻撃5人の位置, ボール保持者(0〜4), 守備の上書き{番号:位置}]
+const P={off:{
+"ピック&ロール":[["準備：1がボール。5はハイポストで待つ。",[S[0],S[1],S[4],S[3],[195,130]],0],
+["5が1の守備の横に立ってスクリーン。足を止めて壁になる。",[S[0],S[1],S[4],S[3],[170,192]],0],
+["1は5と肩がこすれる近さを通ってドライブ。",[[215,145],S[1],S[4],S[3],[170,192]],0],
+["5はゴールへ向き直ってロール。手を上げて呼ぶ。",[[222,135],S[1],S[4],S[3],[158,75]],0],
+["1から5へパス。そのままレイアップ！",[[222,135],S[1],S[4],S[3],[150,55]],4]],
+"ギブ&ゴー":[["準備：コートを広く使う。",S,0],
+["1が2へパス。",S,1],
+["1は逆へ一歩フェイクしてから、守備の前を切ってゴールへ。",[[125,95],S[1],S[2],S[3],S[4]],1],
+["2がリターンパス。1がレイアップ。",[[138,58],S[1],S[2],S[3],S[4]],0]],
+"5アウト":[["準備：5人が外に広がり、中を空ける。",S,0],
+["1が右ウイングの3へパス。",S,2],
+["パスした1はすぐゴールへカット。",[[150,65],S[1],S[2],S[3],S[4]],2],
+["ボールが来なければ1は左コーナーへ抜け、2と4が順に上がる。",[[28,45],S[0],S[2],[45,140],S[4]],2],
+["3がトップの2へ返し、次のカットにつなげる。",[[28,45],S[0],S[2],[45,140],S[4]],1]],
+"ドライブ&キック":[["準備：5人が広がる。",S,0],
+["1が右側をドライブ。5の守備を引きつける。",[[185,100],S[1],S[2],S[3],S[4]],0,{4:[210,80]}],
+["ヘルプが来たら、空いたコーナーの5へパス。",[[185,100],S[1],S[2],S[3],S[4]],4,{4:[215,75]}],
+["5は足をそろえてすぐシュート！",[[185,100],S[1],S[2],S[3],S[4]],4,{4:[248,55]}]],
+"オフボールスクリーン":[["準備：1がトップでボールを持つ。",S,0],
+["2が下りて、4の守備にスクリーン。",[S[0],[45,80],S[2],S[3],S[4]],0],
+["4はスクリーンのすぐ横を通ってウイングへ。",[S[0],[45,80],S[2],[55,150],S[4]],0],
+["1から4へパス。フリーでシュートかドライブ。",[S[0],[45,80],S[2],[55,150],S[4]],3]]},
+def:{
+"基本ポジション":[["ボールマンには腕1本分。隣は手をパスコースへ。遠い人は中へ寄る。",S,0,{0:[150,170],1:[78,140],2:[222,140],3:[96,66],4:[204,66]}],
+["ボールが左ウイングへ。全員がパスの間に一斉に動く。",S,1,{0:[120,160],1:[68,118],2:[168,115],3:[48,82],4:[154,62]}],
+["コーナーへ。逆サイドはゴール下でヘルプの位置。声を出す。",S,3,{0:[116,118],1:[56,100],2:[174,95],3:[60,44],4:[148,54]}],
+["トップへ戻る。自分のマークとボールの両方を見る。",S,0,{0:[150,170],1:[78,140],2:[222,140],3:[96,66],4:[204,66]}]],
+"ヘルプ&ローテ":[["敵の2がボールを持つ。守備は1対1の準備。",S,1],
+["敵の2がベースライン側を抜いた！",[S[0],[90,75],S[2],S[3],S[4]],1,{1:[68,108]}],
+["4の守備がヘルプで止める。",[S[0],[100,58],S[2],S[3],S[4]],1,{1:[92,85],3:[115,48]}],
+["5の守備がカバーして敵の4へのパスを消す。抜かれた人は逆サイドへ。",[S[0],[100,58],S[2],S[3],S[4]],1,{1:[92,85],3:[115,48],4:[75,40],2:[175,75]}]],
+"スイッチ":[["敵の1がボール。5がスクリーンに来る準備。",[S[0],S[1],S[4],S[3],[195,130]],0],
+["5の守備が「スクリーン！」と早く声をかける。",[S[0],S[1],S[4],S[3],[170,192]],0],
+["ぶつかる瞬間に「スイッチ！」。相手を交換する。",[[215,145],S[1],S[4],S[3],[170,192]],0,{0:[165,172],4:[204,122]}],
+["ロールする敵の5は、元の1の守備が体を入れて止める。",[[222,135],S[1],S[4],S[3],[158,80]],0,{0:[150,68],4:[206,115]}]],
+"ディナイ":[["敵の1がトップでボールを持つ。",S,0],
+["隣の守備は手と足をパスコースに入れる。",S,0,{1:[76,150],2:[224,150]}],
+["敵の2が動いても、パスコースに入り続ける。",[S[0],[40,100],S[2],S[3],S[4]],0,{1:[70,118],2:[224,150]}],
+["裏を狙われたら、ボールとマークを見ながらついていく。",[S[0],[100,70],S[2],S[3],S[4]],0,{1:[110,90],2:[224,150]}]],
+"ボックスアウト":[["敵の3がウイングでボールを持つ。",S,2],
+["シュート！全員で「ショット」と声を出す。",S,[200,90]],
+["ボールより先にマークに体を当て、背中で抑える。",[[150,180],[70,122],[228,120],[70,48],[232,48]],[150,45],{0:[150,158],1:[88,108],2:[210,106],3:[92,46],4:[210,46]}],
+["抑えてからボールへ。取ったらすぐ速攻。",[[150,180],[70,122],[228,120],[70,48],[232,48]],[118,55],{0:[150,158],1:[88,108],2:[210,106],3:[110,50],4:[210,46]}]]}};
+
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+function frame(f){const[,o,b,ov={}]=f,ball=o[b]||b;
+const d=o.map((p,i)=>ov[i]||(i==b?lerp(p,R,.22):lerp(lerp(p,R,.2),ball,Math.hypot(p[0]-ball[0],p[1]-ball[1])>170?.4:.18)));
+return{o,d,b:[ball[0]+11,ball[1]+9]}}
+let side="off",name,i=0,cur,anim,timer,playing=false,slow=false;
+const $=s=>document.querySelector(s),svg=$("#court");
+const court=`<g fill="none" stroke="var(--line)" stroke-width="2"><path d="M5 5H295V255H5Z M100 5V145H200V5 M20 5V60C35 250 265 250 280 60V5 M125 30H175"/><circle cx="150" cy="145" r="40"/><circle cx="150" cy="42" r="9" stroke="var(--off)"/></g>`;
+const half=`<path d="M100 5V145H200V5 M20 5V60C35 250 265 250 280 60V5 M125 30H175"/><circle cx="150" cy="145" r="40"/><circle cx="150" cy="42" r="9" stroke="var(--off)"/>`;
+const full=`<g fill="none" stroke="var(--line)" stroke-width="2"><path d="M5 5H295V515H5Z M5 260H295"/><circle cx="150" cy="260" r="32"/>${half}<g transform="translate(0 520) scale(1 -1)">${half}</g></g>`;
+function draw(s,from){let h=manual?full:court;
+const flip=side=="def"&&!manual,key=flip?"d":"o";
+if(from)s[key].forEach((p,k)=>h+=`<path d="M${from[key][k]}L${frame(P[side][name][i])[key][k]}" stroke="var(--off)" stroke-width="2" stroke-dasharray="4 5" opacity=".6"/>`);
+(flip?s.o:s.d).forEach(([x,y],k)=>h+=`<path d="M${x-7} ${y-7}l14 14m0-14l-14 14" stroke="var(--def)" stroke-width="4"/><text x="${x+9}" y="${y-6}" font-size="11" fill="var(--def)">${k+1}</text>`);
+s[key].forEach(([x,y],k)=>h+=`<circle cx="${x}" cy="${y}" r="11" fill="var(--off)"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${k+1}</text>`);
+lines.forEach(l=>h+=`<polyline points="${l.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+svg.innerHTML=h+`<circle cx="${s.b[0]}" cy="${s.b[1]}" r="6" fill="#a0522d" stroke="var(--ink)"/>`}
+function go(n,animate){cancelAnimationFrame(anim);const list=P[side][name];i=n;
+const to=frame(list[n]),from=animate&&cur;
+$("#cap").textContent=`${n+1}/${list.length}　${list[n][0]}`;
+if(!from){cur=to;return draw(to)}
+const t0=performance.now(),dur=slow?1800:900;
+(function step(now){const t=Math.min(1,Math.max(0,(now-t0)/dur)),e=t*t*(3-2*t);
+cur={o:from.o.map((p,k)=>lerp(p,to.o[k],e)),d:from.d.map((p,k)=>lerp(p,to.d[k],e)),b:lerp(from.b,to.b,e)};
+draw(cur,from);if(t<1)anim=requestAnimationFrame(step)})(t0)}
+function stop(){playing=false;clearTimeout(timer);$("#play").textContent="再生"}
+function tick(){const len=P[side][name].length;if(i>=len-1)return stop();go(i+1,true);timer=setTimeout(tick,slow?3600:2200)}
+$("#play").onclick=()=>{if(playing)return stop();if(i>=P[side][name].length-1)go(0);playing=true;$("#play").textContent="停止";timer=setTimeout(tick,300)};
+$("#prev").onclick=()=>{stop();go(Math.max(0,i-1),true)};
+$("#next").onclick=()=>{stop();go(Math.min(P[side][name].length-1,i+1),true)};
+$("#slow").onclick=e=>{slow=!slow;e.target.setAttribute("aria-pressed",slow)};
+let manual=false,lines=[],drag=null;
+function setManual(on){stop();manual=on;lines=[];drag=null;go(i);
+$("#manual").setAttribute("aria-pressed",on);document.querySelectorAll("#side [data-s]").forEach(b=>b.setAttribute("aria-pressed",!on&&b.dataset.s==side));$("#playrow").hidden=on;$("#mrow").hidden=!on;svg.style.touchAction=on?"none":"";
+svg.setAttribute("viewBox",on?"0 0 300 520":"0 0 300 260");svg.style.maxHeight=on?"75vh":"";$("#plays").hidden=on;
+if(on){const col=y=>[0,1,2,3,4].map(k=>[24,y+k*46]);cur={o:col(38),d:col(298),b:[150,260]};draw(cur);$("#cap").textContent="コマとボールはドラッグで移動。何もない所をなぞると線が書けます。"}}
+const point=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return[Math.round(Math.min(295,Math.max(5,p.x))),Math.round(Math.min(manual?515:255,Math.max(5,p.y)))]};
+svg.onpointerdown=e=>{if(!manual||!e.isPrimary)return;const p=point(e),near=q=>Math.hypot(q[0]-p[0],q[1]-p[1]);
+const hit=[[cur,"b",9],...cur.o.map((_,k)=>[cur.o,k,16]),...cur.d.map((_,k)=>[cur.d,k,16])].find(([a,k,r])=>near(a[k])<r);
+if(hit)drag={a:hit[0],k:hit[1]};else{const l=[p];lines.push(l);drag={l}}
+svg.setPointerCapture(e.pointerId)};
+svg.onpointermove=e=>{if(!drag||!e.isPrimary)return;const p=point(e);if(drag.l)drag.l.push(p);else drag.a[drag.k]=p;draw(cur)};
+svg.onpointerup=svg.onpointercancel=()=>drag=null;
+$("#manual").onclick=()=>{if(!manual)setManual(true)};
+$("#clear").onclick=()=>{lines=[];draw(cur)};
+$("#reset").onclick=()=>setManual(true);
+function pick(n){stop();name=n;i=0;manual?setManual(true):go(0);document.querySelectorAll("#plays button").forEach(b=>b.setAttribute("aria-pressed",b.textContent==n))}
+function setSide(s){side=s;document.querySelectorAll("#side [data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s==s));
+$("#plays").innerHTML=Object.keys(P[s]).map(k=>`<button>${k}</button>`).join("");
+$("#plays").querySelectorAll("button").forEach(b=>b.onclick=()=>pick(b.textContent));pick(Object.keys(P[s])[0])}
+document.querySelectorAll("#side [data-s]").forEach(b=>b.onclick=()=>{if(manual)setManual(false);setSide(b.dataset.s)});
+$("#rules").innerHTML=RULES.map(([t,l])=>`<div class="card"><h2>${t}</h2><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("");
+function route(){const v=["rules"].includes(location.hash.slice(1))?location.hash.slice(1):"board";stop();
+document.querySelectorAll("section").forEach(s=>s.hidden=s.id!=v);
+document.querySelectorAll("nav a").forEach(a=>a.hash=="#"+v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))}
+addEventListener("hashchange",route);setSide("off");route();
+</script>
+</body>
+</html>
