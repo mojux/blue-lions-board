@@ -63,7 +63,7 @@ main,header{max-width:1040px}
 <svg id="court" viewBox="0 0 300 260" role="img" aria-label="作戦ボード"></svg>
 <div id="cap" aria-live="polite"></div>
 <div class="row" id="playrow"><button id="prev">前へ</button><button id="play">再生</button><button id="next">次へ</button><button id="slow" aria-pressed="false">ゆっくり</button></div>
-<p>オレンジの丸が味方の選手、青の×が敵、茶色の小さな丸がボールです。点線はその場面で動いた道すじです。</p>
+<p>オレンジの丸が味方の選手、青の丸が敵、茶色の小さな丸がボールです。点線はその場面で動いた道すじです。</p>
 </section>
 <section id="rules" hidden></section>
 </main>
@@ -136,7 +136,7 @@ const full=`<g fill="none" stroke="var(--line)" stroke-width="2"><path d="M5 5H2
 function draw(s,from){let h=manual?full:court;const z=manual?1.65:1;
 const flip=side=="def"&&!manual,key=flip?"d":"o";
 if(from)s[key].forEach((p,k)=>h+=`<path d="M${from[key][k]}L${frame(P[side][name][i])[key][k]}" stroke="var(--off)" stroke-width="2" stroke-dasharray="4 5" opacity=".6"/>`);
-(flip?s.o:s.d).forEach(([x,y],k)=>h+=`<path d="M${x-7*z} ${y-7*z}l${14*z} ${14*z}m0 ${-14*z}l${-14*z} ${14*z}" stroke="var(--def)" stroke-width="${4*z}"/><text x="${x+9*z}" y="${y-6*z}" font-size="${11*z}" fill="var(--def)">${k+1}</text>`);
+(flip?s.o:s.d).forEach(([x,y],k)=>h+=`<circle cx="${x}" cy="${y}" r="${11*z}" fill="var(--def)"/><text x="${x}" y="${y+4*z}" text-anchor="middle" font-size="${12*z}" font-weight="900" fill="#fff">${k+1}</text>`);
 s[key].forEach(([x,y],k)=>h+=`<circle cx="${x}" cy="${y}" r="${11*z}" fill="var(--off)"/><text x="${x}" y="${y+4*z}" text-anchor="middle" font-size="${12*z}" font-weight="900" fill="#fff">${k+1}</text>`);
 lines.forEach(l=>h+=`<polyline points="${l.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`);
 svg.innerHTML=h+`<circle cx="${s.b[0]}" cy="${s.b[1]}" r="${6*z}" fill="#a0522d" stroke="var(--ink)"/>`}
