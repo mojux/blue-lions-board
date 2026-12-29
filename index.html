@@ -82,14 +82,15 @@ const S=[[150,200],[45,140],[255,140],[28,45],[272,45]], R=[150,42];
 const P={off:{
 "ピック&ロール":[["準備：1がボール。5はハイポストで待つ。",[S[0],S[1],S[4],S[3],[195,130]],0],
 ["5が、1をマークする青丸の横に立つ。足を止めて壁になる。",[S[0],S[1],S[4],S[3],[173,165]],0,{4:[192,140]}],
-["1は5と肩がこすれる近さを通ってドライブ。",[[215,135],S[1],S[4],S[3],[173,165]],0,{0:[153,160],4:[208,108]}],
-["5はゴールへ向き直ってロール。手を上げて呼ぶ。",[[222,135],S[1],S[4],S[3],[158,75]],0,{0:[185,158],4:[208,108]}],
-["1から5へパス。そのままレイアップ！",[[222,135],S[1],S[4],S[3],[150,55]],4,{0:[200,140],4:[195,100]}]],
+["1は5と肩がこすれる近さを通ってドライブ。",[[215,135],S[1],S[4],S[3],[173,165]],0,{0:[153,160],4:[218,112]}],
+["5はゴールへ向き直ってロール。手を上げて呼ぶ。",[[222,135],S[1],S[4],S[3],[158,75]],0,{0:[185,158],4:[180,100]}],
+["1から5へパス。",[[222,135],S[1],S[4],S[3],[174,70]],4,{0:[186,150],4:[173,97]}],
+["5がレイアップシュート！",[[222,135],S[1],S[4],S[3],[174,70]],4,{0:[186,150],4:[176,95]},true]],
 "ギブ&ゴー":[["準備：コートを広く使う。",S,0],
 ["1が2へパス。",S,1,{0:[150,166],2:[194,122],4:[206,72]}],
 ["1は逆へ一歩フェイク。青丸をつられさせる。",[[180,188],S[1],S[2],S[3],S[4]],1,{0:[174,160],2:[198,122],4:[206,72]}],
 ["青丸の前（ボール側）を切ってゴールへ。",[[112,105],S[1],S[2],S[3],S[4]],1,{0:[146,125],2:[194,118],4:[206,72]}],
-["2がリターンパス。1がレイアップ。",[[136,60],S[1],S[2],S[3],S[4]],0,{0:[160,88],2:[194,115],4:[210,66]}]],
+["2がリターンパス。1がレイアップ。",[[136,60],S[1],S[2],S[3],S[4]],0,{0:[160,88],2:[194,115],4:[210,66]},true]],
 "5アウト":[["準備：5人が外に広がり、中を空ける。",S,0],
 ["1が右ウイングの3へパス。",S,2],
 ["パスした1はすぐゴールへカット。",[[150,65],S[1],S[2],S[3],S[4]],2],
@@ -144,11 +145,13 @@ svg.innerHTML=h+`<circle cx="${s.b[0]}" cy="${s.b[1]}" r="${6*z}" fill="#a0522d"
 function go(n,animate){cancelAnimationFrame(anim);const list=P[side][name];i=n;
 const to=frame(list[n]),from=animate&&cur;
 $("#cap").textContent=`${n+1}/${list.length}　${list[n][0]}`;
-if(!from){cur=to;return draw(to)}
+if(!from){if(list[n][4])to.b=R;cur=to;return draw(to)}
 const t0=performance.now(),dur=slow?1800:900;
 (function step(now){const t=Math.min(1,Math.max(0,(now-t0)/dur)),e=t*t*(3-2*t);
 cur={o:from.o.map((p,k)=>lerp(p,to.o[k],e)),d:from.d.map((p,k)=>lerp(p,to.d[k],e)),b:lerp(from.b,to.b,e)};
-draw(cur,from);if(t<1)anim=requestAnimationFrame(step)})(t0)}
+draw(cur,from);if(t<1)anim=requestAnimationFrame(step);else if(list[n][4])shoot(from)})(t0)}
+function shoot(from){const a=cur.b,t0=performance.now();
+(function fly(now){const t=Math.min(1,Math.max(0,(now-t0)/600));cur.b=lerp(a,R,t);draw(cur,from);if(t<1)anim=requestAnimationFrame(fly)})(t0)}
 function stop(){playing=false;clearTimeout(timer);$("#play").textContent="再生"}
 function tick(){const len=P[side][name].length;if(i>=len-1)return stop();go(i+1,true);timer=setTimeout(tick,slow?3600:2200)}
 $("#play").onclick=()=>{if(playing)return stop();if(i>=P[side][name].length-1)go(0);playing=true;$("#play").textContent="停止";timer=setTimeout(tick,300)};
