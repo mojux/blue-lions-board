@@ -37,7 +37,9 @@ nav a{text-align:center;font-weight:900;font-size:1.15rem;border:0;border-radius
 #playrow{display:grid;grid-template-columns:1fr 1.6fr 1fr 1.3fr}
 #playrow button{border-color:var(--line);padding:8px 4px;font-size:.9rem}
 #playrow #play{background:var(--def);border-color:var(--def);color:var(--card);font-weight:900}
-#mrow button{border-color:var(--line);font-size:.9rem}
+#mrow{display:grid;grid-template-columns:1fr 1fr 1fr}
+#mrow button{border-color:var(--line);font-size:.9rem;padding:10px 4px}
+#court{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #court{max-height:80vh}
 @media(min-width:900px){
 main,header{max-width:1040px}
@@ -57,9 +59,9 @@ main,header{max-width:1040px}
 <section id="board">
 <div class="row" id="side"><button id="manual" aria-pressed="false">マニュアル</button><button data-s="off">オフェンス</button><button data-s="def">ディフェンス</button></div>
 <div class="row" id="plays"></div>
+<div class="row" id="mrow" hidden><button id="pen" aria-pressed="false">描画 OFF</button><button id="eraser" aria-pressed="false">消しゴム</button><button id="undo">1本戻す</button><button id="clear">線を全消し</button><button id="reset">リセット</button></div>
 <svg id="court" viewBox="0 0 300 260" role="img" aria-label="作戦ボード"></svg>
 <div id="cap" aria-live="polite"></div>
-<div class="row" id="mrow" hidden><button id="clear">線を消す</button><button id="reset">配置を戻す</button></div>
 <div class="row" id="playrow"><button id="prev">前へ</button><button id="play">再生</button><button id="next">次へ</button><button id="slow" aria-pressed="false">ゆっくり</button></div>
 <p>オレンジの丸が味方の選手、青の×が敵、茶色の小さな丸がボールです。点線はその場面で動いた道すじです。</p>
 </section>
@@ -131,13 +133,13 @@ const $=s=>document.querySelector(s),svg=$("#court");
 const court=`<g fill="none" stroke="var(--line)" stroke-width="2"><path d="M5 5H295V255H5Z M100 5V145H200V5 M20 5V60C35 250 265 250 280 60V5 M125 30H175"/><circle cx="150" cy="145" r="40"/><circle cx="150" cy="42" r="9" stroke="var(--off)"/></g>`;
 const half=`<path d="M100 5V145H200V5 M20 5V60C35 250 265 250 280 60V5 M125 30H175"/><circle cx="150" cy="145" r="40"/><circle cx="150" cy="42" r="9" stroke="var(--off)"/>`;
 const full=`<g fill="none" stroke="var(--line)" stroke-width="2"><path d="M5 5H295V515H5Z M5 260H295"/><circle cx="150" cy="260" r="32"/>${half}<g transform="translate(0 520) scale(1 -1)">${half}</g></g>`;
-function draw(s,from){let h=manual?full:court;
+function draw(s,from){let h=manual?full:court;const z=manual?1.65:1;
 const flip=side=="def"&&!manual,key=flip?"d":"o";
 if(from)s[key].forEach((p,k)=>h+=`<path d="M${from[key][k]}L${frame(P[side][name][i])[key][k]}" stroke="var(--off)" stroke-width="2" stroke-dasharray="4 5" opacity=".6"/>`);
-(flip?s.o:s.d).forEach(([x,y],k)=>h+=`<path d="M${x-7} ${y-7}l14 14m0-14l-14 14" stroke="var(--def)" stroke-width="4"/><text x="${x+9}" y="${y-6}" font-size="11" fill="var(--def)">${k+1}</text>`);
-s[key].forEach(([x,y],k)=>h+=`<circle cx="${x}" cy="${y}" r="11" fill="var(--off)"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${k+1}</text>`);
+(flip?s.o:s.d).forEach(([x,y],k)=>h+=`<path d="M${x-7*z} ${y-7*z}l${14*z} ${14*z}m0 ${-14*z}l${-14*z} ${14*z}" stroke="var(--def)" stroke-width="${4*z}"/><text x="${x+9*z}" y="${y-6*z}" font-size="${11*z}" fill="var(--def)">${k+1}</text>`);
+s[key].forEach(([x,y],k)=>h+=`<circle cx="${x}" cy="${y}" r="${11*z}" fill="var(--off)"/><text x="${x}" y="${y+4*z}" text-anchor="middle" font-size="${12*z}" font-weight="900" fill="#fff">${k+1}</text>`);
 lines.forEach(l=>h+=`<polyline points="${l.join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`);
-svg.innerHTML=h+`<circle cx="${s.b[0]}" cy="${s.b[1]}" r="6" fill="#a0522d" stroke="var(--ink)"/>`}
+svg.innerHTML=h+`<circle cx="${s.b[0]}" cy="${s.b[1]}" r="${6*z}" fill="#a0522d" stroke="var(--ink)"/>`}
 function go(n,animate){cancelAnimationFrame(anim);const list=P[side][name];i=n;
 const to=frame(list[n]),from=animate&&cur;
 $("#cap").textContent=`${n+1}/${list.length}　${list[n][0]}`;
@@ -154,19 +156,32 @@ $("#next").onclick=()=>{stop();go(Math.min(P[side][name].length-1,i+1),true)};
 $("#slow").onclick=e=>{slow=!slow;e.target.setAttribute("aria-pressed",slow)};
 let manual=false,lines=[],drag=null;
 function setManual(on){stop();manual=on;lines=[];drag=null;go(i);
-$("#manual").setAttribute("aria-pressed",on);document.querySelectorAll("#side [data-s]").forEach(b=>b.setAttribute("aria-pressed",!on&&b.dataset.s==side));$("#playrow").hidden=on;$("#mrow").hidden=!on;svg.style.touchAction=on?"none":"";
-svg.setAttribute("viewBox",on?"0 0 300 520":"0 0 300 260");svg.style.maxHeight=on?"75vh":"";$("#plays").hidden=on;
-if(on){const col=y=>[0,1,2,3,4].map(k=>[24,y+k*46]);cur={o:col(38),d:col(298),b:[150,260]};draw(cur);$("#cap").textContent="コマとボールはドラッグで移動。何もない所をなぞると線が書けます。"}}
+$("#manual").setAttribute("aria-pressed",on);document.querySelectorAll("#side [data-s]").forEach(b=>b.setAttribute("aria-pressed",!on&&b.dataset.s==side));$("#playrow").hidden=on;$("#mrow").hidden=!on;svg.style.touchAction=on?"pan-y":"";
+svg.setAttribute("viewBox",on?"0 0 300 520":"0 0 300 260");svg.style.maxHeight=on?"70vh":"";$("#plays").hidden=on;
+if(on){const col=y=>[0,1,2,3,4].map(k=>[24,y+k*46]);cur={o:col(38),d:col(298),b:[150,260]};draw(cur);$("#cap").textContent="コマとボールはドラッグで移動。線を書くときは「描画」をONにします。"}}
 const point=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return[Math.round(Math.min(295,Math.max(5,p.x))),Math.round(Math.min(manual?515:255,Math.max(5,p.y)))]};
-svg.onpointerdown=e=>{if(!manual||!e.isPrimary)return;const p=point(e),near=q=>Math.hypot(q[0]-p[0],q[1]-p[1]);
-const hit=[[cur,"b",9],...cur.o.map((_,k)=>[cur.o,k,16]),...cur.d.map((_,k)=>[cur.d,k,16])].find(([a,k,r])=>near(a[k])<r);
-if(hit)drag={a:hit[0],k:hit[1]};else{const l=[p];lines.push(l);drag={l}}
+let tool="move";
+function setTool(t){tool=t;drag=null;const pen=$("#pen");pen.textContent=t=="pen"?"描画 ON":"描画 OFF";
+pen.setAttribute("aria-pressed",t=="pen");$("#eraser").setAttribute("aria-pressed",t=="erase")}
+const dist=(p,a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1)));return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y)};
+function erase(p){lines=lines.filter(l=>!l.some((a,j)=>dist(p,a,l[j+1]||a)<14));draw(cur)}
+const find=p=>{const near=q=>Math.hypot(q[0]-p[0],q[1]-p[1]);
+return[[cur,"b",20],...cur.o.map((_,k)=>[cur.o,k,26]),...cur.d.map((_,k)=>[cur.d,k,26])].filter(([a,k,r])=>near(a[k])<r).sort((m,n)=>near(m[0][m[1]])-near(n[0][n[1]]))[0]};
+svg.addEventListener("touchstart",e=>{if(manual&&(tool!="move"||find(point(e.touches[0]))))e.preventDefault()},{passive:false});
+svg.onpointerdown=e=>{if(!manual||!e.isPrimary)return;const p=point(e);
+if(tool=="pen"){const l=[p];lines.push(l);drag={l}}
+else if(tool=="erase"){drag={erase:true};erase(p)}
+else{const hit=find(p);
+if(hit)drag={a:hit[0],k:hit[1]}}
 svg.setPointerCapture(e.pointerId)};
-svg.onpointermove=e=>{if(!drag||!e.isPrimary)return;const p=point(e);if(drag.l)drag.l.push(p);else drag.a[drag.k]=p;draw(cur)};
-svg.onpointerup=svg.onpointercancel=()=>drag=null;
+svg.onpointermove=e=>{if(!drag||!e.isPrimary)return;const p=point(e);if(drag.erase)return erase(p);if(drag.l)drag.l.push(p);else drag.a[drag.k]=p;draw(cur)};
+svg.onpointerup=svg.onpointercancel=()=>{if(drag&&drag.l&&drag.l.length<2)lines.pop();drag=null};
+$("#pen").onclick=()=>setTool(tool=="pen"?"move":"pen");
+$("#eraser").onclick=()=>setTool(tool=="erase"?"move":"erase");
+$("#undo").onclick=()=>{lines.pop();draw(cur)};
 $("#manual").onclick=()=>{if(!manual)setManual(true)};
 $("#clear").onclick=()=>{lines=[];draw(cur)};
-$("#reset").onclick=()=>setManual(true);
+$("#reset").onclick=()=>{setTool("move");setManual(true)};
 function pick(n){stop();name=n;i=0;manual?setManual(true):go(0);document.querySelectorAll("#plays button").forEach(b=>b.setAttribute("aria-pressed",b.textContent==n))}
 function setSide(s){side=s;document.querySelectorAll("#side [data-s]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s==s));
 $("#plays").innerHTML=Object.keys(P[s]).map(k=>`<button>${k}</button>`).join("");
